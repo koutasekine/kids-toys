@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>どうぶつのなきごえ</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cellipse cx='7' cy='14' rx='4' ry='8' fill='%238a5a2b'/%3E%3Cellipse cx='25' cy='14' rx='4' ry='8' fill='%238a5a2b'/%3E%3Ccircle cx='16' cy='17' r='12' fill='%23d09456'/%3E%3Cellipse cx='16' cy='22' rx='7' ry='5' fill='%23f6e1c6'/%3E%3Ccircle cx='12' cy='15' r='1.8' fill='%232b2340'/%3E%3Ccircle cx='20' cy='15' r='1.8' fill='%232b2340'/%3E%3Cellipse cx='16' cy='20' rx='2.5' ry='1.8' fill='%232b2340'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やさしく、にぎやか
+   IDEA: 絵本をめくると動物が出てきて鳴く
+   PICTURE: 画面の真ん中に大きな動物 1 匹と、鳴き声のふきだし
+   COLOUR and TYPE: 動物ごとに背景の色を変える。丸ゴシック
+   LAYOUT: 遊ぶ画面は全面。設定は始める前の 1 枚だけ */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d1830);--ink:light-dark(#2b2340,#f6f0ff);--card:light-dark(#ffffff,#2a2342);--line:light-dark(#e9dcc6,#463c66);--accent:#2ec27e}
+@supports not (color:light-dark(#000,#fff)){  /* light-dark() が使えない古いブラウザ向け */
+  :root{--bg:#fff8ec;--ink:#2b2340;--card:#fff;--line:#e9dcc6}
+  @media (prefers-color-scheme:dark){:root{--bg:#1d1830;--ink:#f6f0ff;--card:#2a2342;--line:#463c66}}
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0;transition:background-color .5s;overflow:hidden;touch-action:none}
+.show{position:absolute;inset:0;display:grid;place-items:center;align-content:center;gap:2vmin;pointer-events:none}
+.show svg{width:min(52vmin,520px,max(40px,100vh - 36vmin - 24px));height:auto;filter:drop-shadow(0 12px 18px rgba(0,0,0,.18));animation:hop .5s cubic-bezier(.2,1.25,.4,1) both,talk .5s ease-in-out .5s 3}
+.say{position:relative;margin-bottom:calc(1vmin + .45em);background:#fff;color:#2b2340;font-weight:800;font-size:clamp(14px,min(9vmin,10vw),96px);line-height:1.1;padding:.25em .7em;border-radius:1em;white-space:nowrap;box-shadow:0 8px 0 rgba(0,0,0,.12);animation:pop .4s cubic-bezier(.2,1.6,.4,1) .15s both}
+.say::after{content:"";position:absolute;left:50%;bottom:-.35em;width:.7em;height:.7em;background:#fff;transform:translateX(-50%) rotate(45deg)}
+.name{margin-top:3vmin;font-weight:800;font-size:clamp(14px,8vmin,84px);line-height:1.1;color:#2b2340;-webkit-text-stroke:8px #fff;paint-order:stroke;animation:pop .4s ease-out .25s both}
+@keyframes hop{0%{transform:scale(.3);opacity:0}40%{opacity:1}100%{transform:none}}
+@keyframes talk{0%,100%{transform:none}30%{transform:rotate(-4deg)}70%{transform:rotate(4deg)}}
+@keyframes pop{0%{opacity:0;scale:.4}100%{opacity:1;scale:1}}
+.leave{animation:leave .15s ease-in forwards}.leave .say,.leave .name{visibility:hidden}
+@keyframes leave{to{opacity:0;transform:scale(.8)}}
+@media (prefers-reduced-motion:reduce){.show svg{animation:pop .3s both}.say,.name{animation:none}}
+/* 大人用: 右上の隅を 3 秒押し続けると終わる */
+#exitZone{position:fixed;top:0;right:0;width:76px;height:76px;z-index:5;display:none;place-items:center;touch-action:none}
+#exitZone svg{width:44px;height:44px;opacity:.35}
+#exitZone.on{display:grid}
+#exitZone .ring{stroke-dasharray:113;stroke-dashoffset:113}
+#exitZone.hold svg{opacity:.9}
+#exitZone.hold .ring{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}
+
+#menu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:var(--bg);overflow:auto;z-index:10}
+#menu[hidden]{display:none}
+.panel{width:min(640px,100%);display:grid;gap:18px}
+.back{color:inherit;font-weight:800;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+h1{margin:0;font-size:clamp(34px,7vw,52px);line-height:1.05;text-wrap:balance;font-weight:800}
+.parade{display:flex;gap:8px;flex-wrap:wrap}.parade svg{width:56px;height:56px;background:#fff8ec;border-radius:14px;padding:3px}
+#go{font-family:inherit;font-size:30px;font-weight:800;line-height:1;padding:26px;border:0;border-radius:24px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 8px 0 #1f8f5b}
+#go:active{transform:translateY(4px);box-shadow:0 4px 0 #1f8f5b}
+#go:focus-visible,button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid #3b82f6;outline-offset:3px}
+.note{font-size:14px;opacity:.85;margin:0}
+details{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+label{display:grid;gap:4px;margin:10px 0;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.row label{display:flex;gap:8px;align-items:center;margin:4px 0}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+select{max-width:100%}
+.btn{font:inherit;padding:10px 16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="exitZone" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#fff" stroke="#2b2340" stroke-width="2"/><circle class="ring" cx="22" cy="22" r="18" fill="none" stroke="#2ec27e" stroke-width="4" transform="rotate(-90 22 22)"/><path d="M16 16 L28 28 M28 16 L16 28" stroke="#2b2340" stroke-width="3" stroke-linecap="round"/></svg></div>
+
+<div id="menu">
+  <div class="panel">
+    <a class="back" href="../">← もどる</a>
+    <h1>どうぶつのなきごえ</h1>
+    <div class="parade" id="parade" aria-hidden="true"></div>
+    <button id="go" type="button">はじめる</button>
+    <p class="note">どのキーでも、マウスでも、どうぶつが出てきて鳴きます。おわるとき:<b>Esc キーを 2 秒ほど押し続ける</b>か、<b>画面の右上の隅を 3 秒ほど押し続ける</b>。Chrome・Edge では、全画面中に子どもが押す Esc や F5 は無視します。</p>
+    <details>
+      <summary>声と音の設定(おとな用)</summary>
+      <div class="row">
+        <label><input type="checkbox" id="optVoice" checked> 声で読む</label>
+        <label><input type="checkbox" id="optName" checked> 名前も読む(「いぬ、ワンワン」)</label>
+        <label><input type="checkbox" id="optFun" checked> 声の前にピロリン</label>
+      </div>
+      <div class="row">
+        <label>音量 <input type="range" id="optVol" min="0" max="1" step="0.05" value="0.6"></label>
+        <label>声の高さ <input type="range" id="optPitch" min="0.5" max="2" step="0.1" value="1.5"></label>
+      </div>
+      <label for="optVoiceName">声の種類(この PC に入っている日本語の声)</label>
+      <select id="optVoiceName" class="btn"></select>
+      <div class="row"><button class="btn" id="test" type="button">声をためす</button></div>
+    </details>
+  </div>
+</div>
+
+<script>
+{
+// ---- 絵(すべて 200×200 の中に描く) ----
+const eye = (x, y, r = 8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#2b2340"/><circle cx="${x + r*0.35}" cy="${y - r*0.35}" r="${r*0.35}" fill="#fff"/>`;
+const cheeks = (y = 128, x = 58) => `<circle cx="${x}" cy="${y}" r="10" fill="#ff8fa3" opacity=".55"/><circle cx="${200 - x}" cy="${y}" r="10" fill="#ff8fa3" opacity=".55"/>`;
+function bird(o){
+  const st = o.outline ? ` stroke="${o.outline}" stroke-width="3"` : '';
+  return `<g transform="translate(-3 -12)">` + birdBody(o, st) + `</g>`;
+}
+function birdBody(o, st){
+  return `<path d="M48 112 L8 92 L18 132 Z" fill="${o.tail || o.body}"${st}/>`
+    + (o.feet || `<line x1="90" y1="160" x2="86" y2="188" stroke="${o.leg}" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="160" x2="116" y2="188" stroke="${o.leg}" stroke-width="6" stroke-linecap="round"/>`)
+    + `<ellipse cx="98" cy="122" rx="62" ry="44" fill="${o.body}"${st}/>`
+    + `<ellipse cx="108" cy="138" rx="40" ry="24" fill="${o.belly || o.body}"/>`
+    + `<ellipse cx="86" cy="116" rx="40" ry="24" transform="rotate(-14 86 116)" fill="${o.wing}"${st}/>` + (o.wingMark || '')
+    + `<circle cx="146" cy="80" r="33" fill="${o.head || o.body}"${st}/>` + (o.headMark || '')
+    + (o.beakShape || `<path d="M172 74 L198 84 L172 94 Z" fill="${o.beak}"/>`) + (o.beakMark || '')
+    + eye(152, 74, 7) + (o.eyeRing ? `<circle cx="152" cy="74" r="9" fill="none" stroke="${o.eyeRing}" stroke-width="3"/>` : '');
+}
+const ANIMALS = [
+  {id:'dog', name:'いぬ', cry:'ワンワン', bg:'#ffe1b8', svg:
+    `<ellipse cx="48" cy="92" rx="22" ry="42" transform="rotate(18 48 92)" fill="#8a5a2b"/><ellipse cx="152" cy="92" rx="22" ry="42" transform="rotate(-18 152 92)" fill="#8a5a2b"/>`
+    + `<circle cx="100" cy="106" r="62" fill="#d09456"/><ellipse cx="100" cy="134" rx="36" ry="27" fill="#f6e1c6"/>`
+    + eye(78, 96) + eye(122, 96) + `<ellipse cx="100" cy="120" rx="12" ry="9" fill="#2b2340"/>`
+    + `<path d="M100 129 Q100 140 88 142 M100 129 Q100 140 112 142" stroke="#2b2340" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="100" cy="150" rx="9" ry="11" fill="#ff7a8a"/>`},
+  {id:'cat', name:'ねこ', cry:'ニャーオ', bg:'#ffd9c2', svg:
+    `<path d="M48 88 L58 28 L96 62 Z" fill="#f0a25a"/><path d="M152 88 L142 28 L104 62 Z" fill="#f0a25a"/><path d="M60 72 L64 44 L84 62 Z" fill="#ffc2cc"/><path d="M140 72 L136 44 L116 62 Z" fill="#ffc2cc"/>`
+    + `<circle cx="100" cy="112" r="62" fill="#f4ad66"/><path d="M80 58 Q100 70 120 58" stroke="#d9873d" stroke-width="7" fill="none"/>`
+    + eye(78, 104, 9) + eye(122, 104, 9) + `<path d="M93 122 L107 122 L100 130 Z" fill="#ff7a8a"/>`
+    + `<path d="M100 130 Q92 142 84 136 M100 130 Q108 142 116 136" stroke="#2b2340" stroke-width="3" fill="none" stroke-linecap="round"/>`
+    + `<g stroke="#2b2340" stroke-width="2.5" stroke-linecap="round"><line x1="30" y1="118" x2="70" y2="124"/><line x1="30" y1="134" x2="70" y2="132"/><line x1="170" y1="118" x2="130" y2="124"/><line x1="170" y1="134" x2="130" y2="132"/></g>` + cheeks(132, 64)},
+  {id:'crow', name:'カラス', cry:'カーカー', bg:'#d6dcef', svg:
+    bird({body:'#26232e', wing:'#3a3646', beak:'#4a4656', leg:'#2b2340', eyeRing:'#55506a',
+      beakShape:'<path d="M168 66 Q196 70 200 84 Q188 86 170 96 Z" fill="#3c3848"/><path d="M170 84 L198 84" stroke="#26232e" stroke-width="2"/>'})},
+  {id:'pigeon', name:'はと', cry:'ポッポー', bg:'#dfe6f5', svg:
+    bird({body:'#9aa3ba', belly:'#a9b1c6', head:'#848ea9', wing:'#bcc3d4', beak:'#3a3340', leg:'#ff8fa3', eyeRing:'#ff9a3c',
+      wingMark:'<path d="M66 116 L104 108 M70 128 L108 120" stroke="#5d667e" stroke-width="6" stroke-linecap="round"/>',
+      headMark:'<ellipse cx="132" cy="108" rx="18" ry="12" fill="#5fae8f" opacity=".85"/><ellipse cx="144" cy="112" rx="12" ry="9" fill="#9b6fc0" opacity=".8"/>',
+      beakMark:'<ellipse cx="176" cy="76" rx="5" ry="4" fill="#fff"/>'})},
+  {id:'sparrow', name:'スズメ', cry:'チュンチュン', bg:'#f3e6cf', svg:
+    bird({body:'#c49a6c', belly:'#f1e6d2', head:'#8b4f24', wing:'#9c6a3a', beak:'#3a3340', leg:'#c9a27a', tail:'#8a5a2b',
+      wingMark:'<path d="M64 112 L100 104 M68 124 L104 116" stroke="#f1e6d2" stroke-width="4" stroke-linecap="round"/>',
+      headMark:'<ellipse cx="146" cy="96" rx="26" ry="15" fill="#f1e6d2"/><circle cx="134" cy="99" r="4.5" fill="#2b2340"/><path d="M154 104 Q166 98 176 100 Q174 116 160 118 Q150 114 154 104 Z" fill="#2b2340"/>'})},
+  {id:'hen', name:'にわとり', cry:'コケコッコー', bg:'#ffe9c7', svg:
+    bird({body:'#ffffff', belly:'#f7f3ee', wing:'#ece6dd', beak:'#ffb400', leg:'#ffb400', tail:'#ece6dd', outline:'#cfc6b8',
+      headMark:'<circle cx="136" cy="48" r="11" fill="#ff4d4d"/><circle cx="150" cy="44" r="12" fill="#ff4d4d"/><circle cx="164" cy="50" r="10" fill="#ff4d4d"/>',
+      beakMark:'<ellipse cx="174" cy="104" rx="7" ry="11" fill="#ff4d4d"/>'})},
+  {id:'chick', name:'ひよこ', cry:'ピヨピヨ', bg:'#fff3b0', svg:
+    `<line x1="88" y1="160" x2="84" y2="186" stroke="#ff9a3c" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="160" x2="116" y2="186" stroke="#ff9a3c" stroke-width="6" stroke-linecap="round"/>`
+    + `<circle cx="100" cy="108" r="66" fill="#ffd93b"/><ellipse cx="44" cy="118" rx="16" ry="26" transform="rotate(20 44 118)" fill="#f5c400"/><ellipse cx="156" cy="118" rx="16" ry="26" transform="rotate(-20 156 118)" fill="#f5c400"/>`
+    + `<path d="M98 44 Q92 30 104 26 Q100 36 108 40" fill="#f5c400"/>` + eye(80, 98) + eye(120, 98)
+    + `<path d="M88 114 L112 114 L100 128 Z" fill="#ff9a3c"/>` + cheeks(120, 66)},
+  {id:'duck', name:'あひる', cry:'ガーガー', bg:'#d4f0fb', svg:
+    bird({body:'#ffffff', belly:'#f4f4f4', wing:'#eaeaea', beak:'#ff9a3c', leg:'#ff9a3c', tail:'#eaeaea', outline:'#c9d3d8',
+      beakShape:'<path d="M168 78 Q184 74 194 79 Q199 85 194 90 Q182 94 168 92 Z" fill="#ff9a3c" stroke="#e07a1c" stroke-width="2"/><path d="M172 85 Q184 86 194 85" stroke="#e07a1c" stroke-width="2" fill="none"/>',
+      feet:'<line x1="90" y1="160" x2="88" y2="180" stroke="#ff9a3c" stroke-width="6" stroke-linecap="round"/><line x1="112" y1="160" x2="114" y2="180" stroke="#ff9a3c" stroke-width="6" stroke-linecap="round"/><path d="M76 190 L88 178 L100 190 Z" fill="#ff9a3c"/><path d="M102 190 L114 178 L126 190 Z" fill="#ff9a3c"/>'})},
+  {id:'cow', name:'うし', cry:'モーモー', bg:'#dff3d6', svg:
+    `<path d="M58 54 Q40 30 52 18 Q56 40 72 48 Z" fill="#e8d8a8"/><path d="M142 54 Q160 30 148 18 Q144 40 128 48 Z" fill="#e8d8a8"/>`
+    + `<ellipse cx="34" cy="80" rx="24" ry="13" transform="rotate(-20 34 80)" fill="#2b2340"/><ellipse cx="166" cy="80" rx="24" ry="13" transform="rotate(20 166 80)" fill="#fff" stroke="#2b2340" stroke-width="3"/>`
+    + `<ellipse cx="100" cy="100" rx="60" ry="64" fill="#fff" stroke="#2b2340" stroke-width="3"/><path d="M58 60 Q76 44 92 56 Q86 76 64 78 Z" fill="#2b2340"/><circle cx="146" cy="74" r="11" fill="#2b2340"/>`
+    + eye(78, 98) + eye(122, 98) + `<ellipse cx="100" cy="146" rx="46" ry="28" fill="#ffb3c1"/><ellipse cx="84" cy="144" rx="7" ry="9" fill="#c25570"/><ellipse cx="116" cy="144" rx="7" ry="9" fill="#c25570"/>`},
+  {id:'pig', name:'ぶた', cry:'ブーブー', bg:'#ffe0ea', svg:
+    `<path d="M46 74 L48 30 L84 52 Z" fill="#f28aa0"/><path d="M154 74 L152 30 L116 52 Z" fill="#f28aa0"/>`
+    + `<circle cx="100" cy="108" r="64" fill="#f9adc0"/>` + eye(76, 94) + eye(124, 94)
+    + `<ellipse cx="100" cy="128" rx="28" ry="20" fill="#f28aa0"/><ellipse cx="90" cy="128" rx="5" ry="8" fill="#b84d68"/><ellipse cx="110" cy="128" rx="5" ry="8" fill="#b84d68"/>` + cheeks(128, 56)},
+  {id:'frog', name:'かえる', cry:'ケロケロ', bg:'#d9f5d0', svg:
+    `<ellipse cx="100" cy="122" rx="78" ry="58" fill="#5cc46a"/><circle cx="64" cy="70" r="28" fill="#5cc46a"/><circle cx="136" cy="70" r="28" fill="#5cc46a"/>`
+    + `<circle cx="64" cy="68" r="18" fill="#fff"/><circle cx="136" cy="68" r="18" fill="#fff"/>` + eye(66, 70, 9) + eye(134, 70, 9)
+    + `<ellipse cx="100" cy="150" rx="40" ry="16" fill="#9be3a3"/><path d="M56 128 Q100 160 144 128" stroke="#2b2340" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="46" cy="118" r="9" fill="#ffa8b6"/><circle cx="154" cy="118" r="9" fill="#ffa8b6"/>`},
+  {id:'elephant', name:'ぞう', cry:'パオーン', bg:'#e2e6f3', svg:
+    `<circle cx="46" cy="96" r="42" fill="#8794a6"/><circle cx="154" cy="96" r="42" fill="#8794a6"/><circle cx="50" cy="98" r="27" fill="#f4b6c2"/><circle cx="150" cy="98" r="27" fill="#f4b6c2"/>`
+    + `<circle cx="100" cy="92" r="56" fill="#9aa5b5"/>` + eye(80, 84) + eye(120, 84)
+    + `<path d="M88 112 Q84 150 98 172 Q108 186 122 176" stroke="#9aa5b5" stroke-width="24" fill="none" stroke-linecap="round"/>`},
+  {id:'lion', name:'ライオン', cry:'ガオー', bg:'#ffe6b0', svg:
+    `<g fill="#c7742a">${Array.from({length:12}, (_, i) => { const a = i/12*Math.PI*2; return `<circle cx="${100 + 64*Math.cos(a)}" cy="${104 + 64*Math.sin(a)}" r="26"/>`; }).join('')}<circle cx="100" cy="104" r="70"/></g>`
+    + `<circle cx="64" cy="62" r="14" fill="#f4c06a"/><circle cx="136" cy="62" r="14" fill="#f4c06a"/>`
+    + `<circle cx="100" cy="106" r="54" fill="#f4c06a"/><ellipse cx="100" cy="128" rx="30" ry="20" fill="#fff4dc"/>`
+    + eye(80, 96) + eye(120, 96) + `<path d="M90 116 L110 116 L100 126 Z" fill="#7a4220"/>`
+    + `<path d="M100 126 Q100 136 90 138 M100 126 Q100 136 110 138" stroke="#7a4220" stroke-width="3" fill="none" stroke-linecap="round"/>`},
+  {id:'sheep', name:'ひつじ', cry:'メェー', bg:'#e9f5e1', svg:
+    (() => { const wool = Array.from({length:10}, (_, i) => { const a = i/10*Math.PI*2; return `<circle cx="${100 + 58*Math.cos(a)}" cy="${104 + 54*Math.sin(a)}" r="28"/>`; }).join('');
+      return `<g fill="#fff" stroke="#d9d2c4" stroke-width="5">${wool}</g><g fill="#fff">${wool}</g><circle cx="100" cy="104" r="60" fill="#fff"/>`; })()
+    + `<ellipse cx="54" cy="96" rx="20" ry="10" transform="rotate(25 54 96)" fill="#4a3f4f"/><ellipse cx="146" cy="96" rx="20" ry="10" transform="rotate(-25 146 96)" fill="#4a3f4f"/>`
+    + `<ellipse cx="100" cy="112" rx="34" ry="42" fill="#4a3f4f"/><circle cx="88" cy="104" r="7" fill="#fff"/><circle cx="112" cy="104" r="7" fill="#fff"/><circle cx="89" cy="105" r="4" fill="#2b2340"/><circle cx="111" cy="105" r="4" fill="#2b2340"/>`
+    + `<path d="M92 132 Q100 140 108 132" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/>`},
+  {id:'owl', name:'ふくろう', cry:'ホーホー', bg:'#e6def5', svg:
+    `<path d="M50 52 L62 18 L82 44 Z" fill="#7d5233"/><path d="M150 52 L138 18 L118 44 Z" fill="#7d5233"/>`
+    + `<ellipse cx="100" cy="112" rx="66" ry="76" fill="#9b6b43"/><ellipse cx="100" cy="136" rx="40" ry="46" fill="#e8d3b4"/>`
+    + `<circle cx="74" cy="84" r="24" fill="#fff"/><circle cx="126" cy="84" r="24" fill="#fff"/><circle cx="74" cy="84" r="24" fill="none" stroke="#ffb400" stroke-width="5"/><circle cx="126" cy="84" r="24" fill="none" stroke="#ffb400" stroke-width="5"/>`
+    + eye(74, 84, 11) + eye(126, 84, 11) + `<path d="M92 104 L108 104 L100 120 Z" fill="#ffb400"/>`
+    + `<path d="M80 140 l6 6 l6 -6 M100 150 l6 6 l6 -6 M108 136 l6 6 l6 -6" stroke="#b08660" stroke-width="3" fill="none"/>`}
+];
+const svgOf = a => `<svg viewBox="0 0 200 200" aria-hidden="true">${a.svg}</svg>`;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), menu = $('menu'), exitZone = $('exitZone');
+$('parade').innerHTML = ANIMALS.map(svgOf).join('');
+const rnd = (a,b) => a + Math.random()*(b-a);
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+};
+// 声の設定はぽちぽちキーボードと共有する(同じサイトなら同じ保存場所)
+if (store.get('kk.voice') === '0') $('optVoice').checked = false;
+if (store.get('an.name') === '0') $('optName').checked = false;
+if (store.get('kk.fun') === '0') $('optFun').checked = false;
+if (store.get('kk.vol')) $('optVol').value = store.get('kk.vol');
+if (store.get('kk.pitch2')) $('optPitch').value = store.get('kk.pitch2');
+function saveOpts(){                               // 声の種類は、人が選んだときだけ保存する(下の change)
+  store.set('kk.voice', $('optVoice').checked ? '1' : '0');
+  store.set('an.name', $('optName').checked ? '1' : '0');
+  store.set('kk.fun', $('optFun').checked ? '1' : '0');
+  store.set('kk.vol', $('optVol').value);
+  store.set('kk.pitch2', $('optPitch').value);
+  if (master) master.gain.value = +$('optVol').value * 0.5;
+}
+['optVoice','optName','optFun','optVol','optPitch'].forEach(id => $(id).addEventListener('input', saveOpts));
+
+// ---- 音(同時に鳴る数に上限。止まっている間は予約しない) ----
+let ctx = null, master = null, jingleNodes = [];
+const active = new Set(), MAX_VOICES = 8;
+function initAudio(){                              // 入力のたびに呼んで、止まっていたら再開する
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor();
+      master = ctx.createGain();
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+    master.gain.value = +$('optVol').value * 0.5;
+    if (ctx.state !== 'running') ctx.resume().catch(()=>{});
+  } catch(e) { ctx = null; master = null; }         // 音が使えなくても遊べるようにする
+}
+function osc(type, f0, f1, delay, dur, peak){
+  if (!ctx || ctx.state !== 'running' || active.size >= MAX_VOICES) return null;
+  try {
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t+dur*0.7);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(master);
+    active.add(o); o.onended = () => active.delete(o);
+    o.start(t); o.stop(t+dur+0.02);
+    return o;
+  } catch(e) { return null; }
+}
+function stopNodes(list){ for (const o of list) { try { o.stop(); } catch(e){} active.delete(o); } }
+function silence(){ stopNodes([...active]); jingleNodes = []; }   // 終わるときは鳴っている音をすぐ止める
+function jingle(){                                 // 前のピロリンを止めてから鳴らす
+  stopNodes(jingleNodes);
+  jingleNodes = [523.25, 659.25, 783.99, 1046.5].map((f, i) => osc('square', f, f, i*0.07, 0.12, 0.12)).filter(Boolean);
+}
+
+// ---- 声(押すたびに今の声を止めて新しく読む) ----
+const synth = window.speechSynthesis;
+let jaVoice = null, speakTimer = 0;
+function rankVoice(v){
+  return (/Natural|Online|Neural/i.test(v.name) ? 0 : 10) + (/Nanami|Aoi|Mayu|Shiori/i.test(v.name) ? 0 : /Google/i.test(v.name) ? 2 : /Haruka|Ayumi/i.test(v.name) ? 4 : 6);
+}
+function pickVoice(){
+  const sel = $('optVoiceName');
+  if (!synth) { sel.innerHTML = '<option value="">(このブラウザは読み上げに対応していません)</option>'; return; }
+  const vs = synth.getVoices().filter(v => /^ja/i.test(v.lang)).sort((a,b) => rankVoice(a) - rankVoice(b));
+  const want = store.get('kk.voicename') || '';
+  sel.innerHTML = '';
+  if (!vs.length) { const o = document.createElement('option'); o.textContent = '(日本語の声が見つかりません)'; o.value = ''; sel.appendChild(o); }
+  for (const v of vs) { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name; sel.appendChild(o); }
+  if (vs.some(v => v.name === want)) sel.value = want;
+  jaVoice = vs.find(v => v.name === sel.value) || vs[0] || null;
+}
+pickVoice();
+if (synth) synth.onvoiceschanged = pickVoice;
+$('optVoiceName').addEventListener('change', () => { if ($('optVoiceName').value) store.set('kk.voicename', $('optVoiceName').value); pickVoice(); });
+function wobble(base){                             // 声の高さを毎回少しゆらす(最大・最小の近くでもゆれる)
+  let lo = Math.max(0.1, base - 0.2), hi = Math.min(2, base + 0.25);
+  if (hi - lo < 0.3) { if (hi >= 2) lo = hi - 0.3; else hi = lo + 0.3; }
+  return rnd(lo, hi);
+}
+function say(text){
+  if (!text) return;
+  clearTimeout(speakTimer); if (synth) synth.cancel();
+  const fun = $('optFun').checked;
+  if (fun) jingle();                               // ピロリンは「声で読む」が OFF でも鳴らす
+  if (!synth || !$('optVoice').checked) return;
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP'; try { if (jaVoice) u.voice = jaVoice; } catch(e){}   // 声の指定に失敗しても既定の声で読む
+  u.pitch = wobble(+$('optPitch').value);          // 高さと速さは毎回少しゆらす
+  u.rate = rnd(1.0, 1.15);
+  u.volume = Math.min(1, +$('optVol').value * 1.5);
+  speakTimer = setTimeout(() => synth.speak(u), fun ? 260 : 40);
+}
+const line = a => ($('optName').checked ? a.name + '、' : '') + a.cry + '！';
+$('test').addEventListener('click', () => { initAudio(); say(line(ANIMALS[2])); });
+
+// ---- 出す(全部出るまで順番を混ぜて回す。周の変わり目でも同じ動物が続かない) ----
+let deck = [], last = null;
+function nextAnimal(){
+  if (!deck.length) {
+    deck = ANIMALS.slice();
+    for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(Math.random()*(i+1)); [deck[i], deck[j]] = [deck[j], deck[i]]; }
+    if (deck[deck.length-1] === last) {          // 次に出るのが前と同じなら、ほかのどれかと入れ替える
+      const j = Math.floor(Math.random()*(deck.length-1));
+      [deck[j], deck[deck.length-1]] = [deck[deck.length-1], deck[j]];
+    }
+  }
+  return last = deck.pop();
+}
+function showAnimal(){
+  for (const old of stage.querySelectorAll('.show:not(.leave)')) { old.classList.add('leave'); setTimeout(() => old.remove(), 160); }
+  const a = nextAnimal();
+  stage.style.backgroundColor = a.bg;
+  const el = document.createElement('div');
+  el.className = 'show';
+  const s = document.createElement('div'); s.className = 'say'; s.textContent = a.cry + '！';
+  const n = document.createElement('div'); n.className = 'name'; n.textContent = a.name;
+  el.appendChild(s); el.insertAdjacentHTML('beforeend', svgOf(a)); el.appendChild(n);   // 上からふきだし・動物・名前
+  stage.appendChild(el);
+  say(line(a));
+}
+
+// ---- 入力(キー・マウス・タッチ。60ms 以内の同時入力は 1 回にまとめる) ----
+let playing = false, batchTimer = 0, escStart = 0;
+function queue(){
+  initAudio();
+  if (!batchTimer) batchTimer = setTimeout(() => { batchTimer = 0; if (playing) showAnimal(); }, 60);
+}
+addEventListener('keydown', e => {
+  if (!playing) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.code === 'Escape') {                     // 長押しで終了。押し直し(repeat でない)は数え直す
+    if (!e.repeat || !escStart) escStart = performance.now();
+    else if (performance.now() - escStart > 1800) stop();
+    return;
+  }
+  if (e.repeat) return;                          // 押しっぱなしは 1 回だけ
+  queue();
+}, true);
+addEventListener('keyup', e => { if (e.code === 'Escape') escStart = 0; if (playing) e.preventDefault(); }, true);
+addEventListener('blur', () => { escStart = 0; });
+document.addEventListener('visibilitychange', () => { escStart = 0; });
+stage.addEventListener('pointerdown', e => { if (!playing) return; e.preventDefault(); queue(); });
+addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
+addEventListener('wheel', e => { if (playing) e.preventDefault(); }, {passive:false});
+// マウスの「戻る」「進む」ボタンを効かなくする
+for (const type of ['mousedown','mouseup','auxclick','pointerup']) {
+  addEventListener(type, e => { if (playing && (e.button === 3 || e.button === 4)) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+addEventListener('beforeunload', e => { if (playing) { e.preventDefault(); e.returnValue = ''; } });
+
+// 大人用: 右上の隅を 3 秒押し続けると終わる(全画面にできない端末やキーボードのない端末でも終われる)
+// 指ごとに数え、すべての指が離れるか隅から外へ出たら取り消す
+let exitTimer = 0;
+const holding = new Set();
+function exitCancel(id){
+  if (!holding.delete(id)) return;
+  if (!holding.size) { clearTimeout(exitTimer); exitTimer = 0; exitZone.classList.remove('hold'); }
+}
+exitZone.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  try { exitZone.releasePointerCapture(e.pointerId); } catch(_){}   // タッチでも指が外へ出たことが分かるように
+  holding.add(e.pointerId);
+  exitZone.classList.add('hold');
+  if (!exitTimer) exitTimer = setTimeout(() => { exitTimer = 0; holding.clear(); stop(); }, 3000);
+});
+for (const type of ['pointerup','pointercancel','pointerleave']) exitZone.addEventListener(type, e => exitCancel(e.pointerId));
+addEventListener('pointerup', e => exitCancel(e.pointerId), true);
+addEventListener('pointercancel', e => exitCancel(e.pointerId), true);
+addEventListener('pointermove', e => {
+  if (!holding.has(e.pointerId)) return;
+  const r = exitZone.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) exitCancel(e.pointerId);
+}, true);
+
+let runId = 0;                                     // 「はじめる」を押すたびに番号を振り、古い回の続きは捨てる
+function warmVoice(){                              // iPhone・iPad の Safari 向け: 押した瞬間に音のない読み上げを 1 回して、声を使える状態にしておく
+  if (!synth) return;
+  try { const u = new SpeechSynthesisUtterance('　'); u.volume = 0; u.lang = 'ja-JP'; synth.speak(u); } catch(e){}
+}
+async function start(){
+  const my = ++runId;
+  saveOpts(); initAudio(); pickVoice(); warmVoice();
+  menu.hidden = true; playing = true; exitZone.classList.add('on');
+  try { await document.documentElement.requestFullscreen({navigationUI:'hide'}); } catch(e){}
+  try { if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); } catch(e){}
+  if (my !== runId) return;                       // 待っている間に押し直された古い回
+  if (!playing) { leaveScreen(); return; }        // 待っている間に終わっていたら何も出さない
+  showAnimal();
+}
+function leaveScreen(){
+  try { navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch(e){}
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+function stop(){
+  playing = false; escStart = 0;
+  clearTimeout(batchTimer); batchTimer = 0;      // 予約していた動物と声を取り消す
+  clearTimeout(speakTimer); clearTimeout(exitTimer); exitTimer = 0; holding.clear();
+  exitZone.classList.remove('on','hold');
+  leaveScreen();
+  if (synth) synth.cancel();
+  silence();
+  stage.innerHTML = ''; stage.style.backgroundColor = '';
+  menu.hidden = false;
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && playing) stop(); });
+$('go').addEventListener('click', start);
+if (location.protocol === 'file:') document.querySelector('.back').style.display = 'none';  // ダウンロードして開いたときは戻り先がない
+}
+</script>
+</body>
+</html>

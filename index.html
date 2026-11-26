@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>すばるのあそびば</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='9' cy='9' r='7' fill='%23ff5a5f'/%3E%3Ccircle cx='23' cy='9' r='7' fill='%23ffb400'/%3E%3Ccircle cx='9' cy='23' r='7' fill='%232ec27e'/%3E%3Ccircle cx='23' cy='23' r='7' fill='%233b82f6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やさしく、にぎやか
+   IDEA: おもちゃ箱のふた。アプリはおもちゃのブロック
+   PICTURE: 大きな色ブロックのカード(押しやすい)
+   COLOUR and TYPE: クリーム地に赤・黄・緑・青の原色。丸めのゴシック
+   LAYOUT: 題名の下にカードを並べる。アプリが増えたら配列に足すだけ */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d1830);--ink:light-dark(#2b2340,#f6f0ff);--card:light-dark(#ffffff,#2a2342);--focus:light-dark(#1d4ed8,#93c5fd);--dlline:light-dark(#b77d00,#ffb400)}
+@supports not (color:light-dark(#000,#fff)){  /* light-dark() が使えない古いブラウザ向け */
+  :root{--bg:#fff8ec;--ink:#2b2340;--card:#fff;--focus:#1d4ed8;--dlline:#b77d00}
+  @media (prefers-color-scheme:dark){:root{--bg:#1d1830;--ink:#f6f0ff;--card:#2a2342;--focus:#93c5fd;--dlline:#ffb400}}
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(28px,5vw,64px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.dots{display:flex;gap:10px;margin-bottom:16px}.dots i{width:28px;height:28px;border-radius:50%;display:block}
+h1{margin:0 0 28px;font-size:clamp(34px,7vw,52px);line-height:1.05;text-wrap:balance;font-weight:800}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px}
+.app{display:grid;grid-template-rows:auto 1fr;border-radius:28px;overflow:hidden;background:var(--card);box-shadow:0 8px 0 rgba(0,0,0,.12)}
+.app a{color:inherit;text-decoration:none}
+.app a:focus-visible{outline:4px solid var(--focus);outline-offset:3px}
+.app .pic:focus-visible{outline-offset:-4px}
+.pic:hover svg{transform:translateY(-3px)}.pic svg{transition:transform .15s}
+.pic{aspect-ratio:16/10;display:grid;place-items:center;background:var(--c)}
+.pic svg{width:72%;height:auto}
+.txt{padding:16px 20px 20px}
+.txt b{display:block;font-size:24px;line-height:1.2;text-wrap:balance;line-break:strict}
+.txt span{display:block;font-size:15px;opacity:.85;text-wrap:balance;word-break:auto-phrase;overflow-wrap:anywhere}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.btn{flex:1 1 150px;white-space:nowrap;display:inline-flex;justify-content:center;align-items:center;min-height:48px;padding:8px 14px;border-radius:16px;font-weight:800;font-size:17px}
+.open{background:#d62f35;color:#fff!important;border:3px solid transparent;box-shadow:0 5px 0 #9e1f24}
+.dl{background:var(--bg);border:3px solid var(--dlline)}
+.btn:active{transform:translateY(3px)}.open:active{box-shadow:0 2px 0 #9e1f24}
+.hint{word-break:auto-phrase;margin:28px 0 0;font-size:15px;opacity:.85;max-width:60ch}
+@media (prefers-reduced-motion:reduce){.pic svg{transition:none}}
+</style>
+</head>
+<body>
+<main class="band">
+  <div class="dots" aria-hidden="true"><i style="background:#ff5a5f"></i><i style="background:#ffb400"></i><i style="background:#2ec27e"></i><i style="background:#3b82f6"></i></div>
+  <h1>すばるのあそびば</h1>
+  <div class="grid" id="apps"></div>
+  <p class="hint">「ダウンロード」した HTML ファイルは、ダブルクリックで開くと、インターネットがない場所でも遊べます。</p>
+</main>
+<script>
+{
+// アプリを足すときは、この配列に 1 件足す
+const APPS = [
+  {href: './kids-keyboard/', file: './kids-keyboard/index.html', dlname: 'ぽちぽちキーボード.html',
+   name: 'ぽちぽちキーボード', note: 'たたくと、こえと音と色がでる', color: '#ffe1a8', pic: 'keys'},
+  {href: './animals/', file: './animals/index.html', dlname: 'どうぶつのなきごえ.html',
+   name: 'どうぶつのなきごえ', note: 'どうぶつが出てきて、なくよ', color: '#d9f5d0', pic: 'animals'},
+  {href: './quiz/', file: './quiz/index.html', dlname: 'なきごえクイズ.html',
+   name: 'なきごえクイズ', note: 'なきごえの どうぶつは、ひだり? みぎ?', color: '#e6ddff', pic: 'quiz'}
+];
+const PICS = {
+  quiz: '<svg viewBox="0 0 200 110" aria-hidden="true">'
+    + '<rect x="8" y="14" width="80" height="80" rx="14" fill="#ffd6de"/><rect x="112" y="14" width="80" height="80" rx="14" fill="#cdeeff"/>'
+    + '<path d="M24 48 L28 24 L44 38 Z" fill="#f0a25a"/><path d="M72 48 L68 24 L52 38 Z" fill="#f0a25a"/><circle cx="48" cy="58" r="26" fill="#f4ad66"/><circle cx="39" cy="54" r="4" fill="#2b2340"/><circle cx="57" cy="54" r="4" fill="#2b2340"/><path d="M45 63 L51 63 L48 67 Z" fill="#ff7a8a"/>'
+    + '<ellipse cx="128" cy="56" rx="9" ry="17" transform="rotate(18 128 56)" fill="#8a5a2b"/><ellipse cx="176" cy="56" rx="9" ry="17" transform="rotate(-18 176 56)" fill="#8a5a2b"/><circle cx="152" cy="60" r="26" fill="#d09456"/><ellipse cx="152" cy="72" rx="15" ry="11" fill="#f6e1c6"/><circle cx="143" cy="55" r="4" fill="#2b2340"/><circle cx="161" cy="55" r="4" fill="#2b2340"/><ellipse cx="152" cy="66" rx="5" ry="3.5" fill="#2b2340"/>'
+    + '</svg>',
+  animals: '<svg viewBox="0 0 200 110" aria-hidden="true">'
+    + '<ellipse cx="38" cy="48" rx="13" ry="24" transform="rotate(18 38 48)" fill="#8a5a2b"/><ellipse cx="102" cy="48" rx="13" ry="24" transform="rotate(-18 102 48)" fill="#8a5a2b"/>'
+    + '<circle cx="70" cy="58" r="36" fill="#d09456"/><ellipse cx="70" cy="74" rx="21" ry="16" fill="#f6e1c6"/><circle cx="57" cy="52" r="5" fill="#2b2340"/><circle cx="83" cy="52" r="5" fill="#2b2340"/><ellipse cx="70" cy="66" rx="7" ry="5" fill="#2b2340"/>'
+    + '<circle cx="150" cy="66" r="34" fill="#ffd93b"/><circle cx="139" cy="60" r="5" fill="#2b2340"/><circle cx="161" cy="60" r="5" fill="#2b2340"/><path d="M143 70 L157 70 L150 79 Z" fill="#ff9a3c"/>'
+    + '</svg>',
+  keys: '<svg viewBox="0 0 200 110" aria-hidden="true"><rect x="4" y="14" width="192" height="92" rx="16" fill="#2b2340" opacity=".15"/><rect x="4" y="6" width="192" height="92" rx="16" fill="#fff"/>'
+    + ['#ff5a5f','#ffb400','#2ec27e','#3b82f6','#a855f7','#ff7ab6','#00b8d9','#ff8a00','#2ec27e','#ff5a5f','#3b82f6','#ffb400']
+      .map((c,i) => '<rect x="' + (16 + (i%6)*29) + '" y="' + (18 + Math.floor(i/6)*30) + '" width="24" height="24" rx="6" fill="' + c + '"/>').join('')
+    + '<rect x="45" y="78" width="110" height="12" rx="6" fill="#ffb400"/></svg>'
+};
+const esc = t => String(t).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+document.getElementById('apps').innerHTML = APPS.map(a =>
+  '<div class="app"><a class="pic" style="--c:' + esc(a.color) + '" href="' + esc(a.href) + '" tabindex="-1" aria-hidden="true">' + (PICS[a.pic] || '') + '</a>'
+  + '<div class="txt"><b>' + esc(a.name) + '</b><span>' + esc(a.note) + '</span>'
+  + '<div class="btns"><a class="btn open" href="' + esc(a.href) + '" aria-label="' + esc(a.name) + 'をひらく">ひらく</a>'
+  + '<a class="btn dl" href="' + esc(a.file) + '" download="' + esc(a.dlname) + '" aria-label="' + esc(a.name) + 'をダウンロード">ダウンロード</a></div></div></div>').join('');
+}
+</script>
+</body>
+</html>

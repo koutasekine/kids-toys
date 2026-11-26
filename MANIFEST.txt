@@ -1,0 +1,11 @@
+# subaru.sapp.jp(リポジトリ subaru のルートに展開)— なきごえクイズのレビューの指摘を直した版
+# index.html               入口のページ(前回から変更なし)  投入可
+# kids-keyboard/index.html ぽちぽちキーボード(押し直しの競合、iPhone 向けの声の準備)  投入可
+# animals/index.html       どうぶつのなきごえ(押し直しの競合、iPhone 向けの声の準備)  投入可
+# quiz/index.html          なきごえクイズ(読み直しの間隔、狭い画面のふきだし、押し直しの競合、左右の並べ方、キーの割り当て、設定の見出し、iPhone 向けの声の準備)  投入可
+# CNAME                    GitHub Pages の独自ドメイン subaru.sapp.jp(変更なし)  投入可
+14299a1f46a09d5d594b006f955b0cab  index.html
+e030051a49443a7aa9ce61471fcd0b13  kids-keyboard/index.html
+9ea5cfd8ed5aaaf12063f66090c0cce2  animals/index.html
+a98f5a3a0cde370c44ad7817549f9f61  quiz/index.html
+aea6b952f0e0a49fd5eda7592e0dada5  CNAME

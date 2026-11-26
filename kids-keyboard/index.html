@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ぽちぽちキーボード</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='2' y='7' width='28' height='18' rx='5' fill='%23fff' stroke='%232b2340' stroke-width='2'/%3E%3Crect x='6' y='11' width='5' height='5' rx='1.5' fill='%23ff5a5f'/%3E%3Crect x='13.5' y='11' width='5' height='5' rx='1.5' fill='%23ffb400'/%3E%3Crect x='21' y='11' width='5' height='5' rx='1.5' fill='%232ec27e'/%3E%3Crect x='9' y='19' width='14' height='3' rx='1.5' fill='%233b82f6'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: やわらかく、にぎやか。大人向けの文字は最小限
+   IDEA: 叩くと色の玉がはじける、おもちゃのピアノ
+   PICTURE: 画面いっぱいに出る大きな図形と文字
+   COLOUR and TYPE: 背景はゆっくり色が変わる。丸ゴシック
+   LAYOUT: 遊ぶ画面は全面。設定は始める前の 1 枚だけ */
+:root{color-scheme:light dark;--bg:light-dark(#fff8ec,#1d1830);--ink:light-dark(#2b2340,#f6f0ff);--card:light-dark(#ffffff,#2a2342);--line:light-dark(#e9dcc6,#463c66);--accent:#ff5a5f}
+@supports not (color:light-dark(#000,#fff)){  /* light-dark() が使えない古いブラウザ向け */
+  :root{--bg:#fff8ec;--ink:#2b2340;--card:#fff;--line:#e9dcc6}
+  @media (prefers-color-scheme:dark){:root{--bg:#1d1830;--ink:#f6f0ff;--card:#2a2342;--line:#463c66}}
+}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","BIZ UDPGothic","Meiryo",system-ui,sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none}
+#stage{position:fixed;inset:0;transition:background-color .6s;overflow:hidden;touch-action:none}
+.pop{position:absolute;display:grid;place-items:center;pointer-events:none;animation:pop 1.8s cubic-bezier(.2,1.4,.4,1) forwards}
+.shape{width:var(--s);height:var(--s);display:grid;place-items:center;background:var(--c);color:#fff;font-weight:800;font-size:calc(var(--s)*.5);text-shadow:0 4px 0 rgba(0,0,0,.15);box-shadow:inset 0 -12px 0 rgba(0,0,0,.12),0 10px 24px rgba(0,0,0,.18)}
+.circle{border-radius:50%}.square{border-radius:22%}
+.star{clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%)}
+.heart{position:relative;isolation:isolate;background:none;box-shadow:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.18))}
+.heart svg{position:absolute;inset:0;width:100%;height:100%;z-index:-1}
+.heart span{transform:translateY(-6%)}
+.word{margin-top:10px;font-weight:800;line-height:1.2;color:#2b2340;-webkit-text-stroke:max(3px,.09em) #fff;paint-order:stroke;white-space:nowrap}
+@keyframes pop{0%{transform:translate(-50%,-50%) scale(.1) rotate(var(--r));opacity:1}25%{transform:translate(-50%,-50%) scale(1.1) rotate(0)}60%{opacity:1}100%{transform:translate(-50%,-80%) scale(.9);opacity:0}}
+.splash{position:absolute;border-radius:50%;pointer-events:none;border:18px solid var(--c);animation:ring 1s ease-out forwards}
+@keyframes ring{from{width:0;height:0;opacity:.9;transform:translate(-50%,-50%)}to{width:150vmax;height:150vmax;opacity:0;transform:translate(-50%,-50%)}}
+@media (prefers-reduced-motion:reduce){.pop{animation-duration:1.2s}.splash{display:none}}
+/* 大人用: 右上の隅を 3 秒押し続けると終わる */
+#exitZone{position:fixed;top:0;right:0;width:76px;height:76px;z-index:5;display:none;place-items:center;touch-action:none}
+#exitZone svg{width:44px;height:44px;opacity:.35}
+#exitZone.on{display:grid}
+#exitZone .ring{stroke-dasharray:113;stroke-dashoffset:113}
+#exitZone.hold svg{opacity:.9}
+#exitZone.hold .ring{transition:stroke-dashoffset 3s linear;stroke-dashoffset:0}
+
+#menu{position:fixed;inset:0;display:grid;place-items:center;padding:16px;background:var(--bg);overflow:auto;z-index:10}
+#menu[hidden]{display:none}
+.panel{width:min(640px,100%);display:grid;gap:18px}
+h1{margin:0;font-size:clamp(34px,7vw,52px);line-height:1.05;text-wrap:balance;font-weight:800}
+.dots{display:flex;gap:10px}.dots i{width:28px;height:28px;border-radius:50%;display:block}
+#go{font-family:inherit;font-size:30px;font-weight:800;line-height:1;padding:26px;border:0;border-radius:24px;background:var(--accent);color:#fff;cursor:pointer;box-shadow:0 8px 0 #c93c41}
+#go:active{transform:translateY(4px);box-shadow:0 4px 0 #c93c41}
+#go:focus-visible,button:focus-visible,textarea:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #3b82f6;outline-offset:3px}
+.back{color:inherit;font-weight:800;text-decoration:none;min-height:44px;display:inline-flex;align-items:center}
+.note{font-size:14px;opacity:.85;margin:0}
+details{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:12px 16px}
+summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center}
+label{display:grid;gap:4px;margin:10px 0;font-size:15px}
+textarea{width:100%;min-height:220px;font:16px/1.5 ui-monospace,monospace;padding:10px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink)}
+select{max-width:100%}
+.row{display:flex;flex-wrap:wrap;gap:16px;align-items:center}
+.row label{display:flex;gap:8px;align-items:center;margin:4px 0}
+input[type=range]{width:160px;accent-color:var(--accent)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.btn{font:inherit;padding:10px 16px;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="exitZone" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#fff" stroke="#2b2340" stroke-width="2"/><circle class="ring" cx="22" cy="22" r="18" fill="none" stroke="#ff5a5f" stroke-width="4" transform="rotate(-90 22 22)"/><path d="M16 16 L28 28 M28 16 L16 28" stroke="#2b2340" stroke-width="3" stroke-linecap="round"/></svg></div>
+
+<div id="menu">
+  <div class="panel">
+    <div class="dots"><i style="background:#ff5a5f"></i><i style="background:#ffb400"></i><i style="background:#2ec27e"></i><i style="background:#3b82f6"></i><i style="background:#a855f7"></i></div>
+    <a class="back" href="../">← もどる</a>
+    <h1>ぽちぽちキーボード</h1>
+    <button id="go" type="button">はじめる</button>
+    <p class="note">おわるとき:<b>Esc キーを 2 秒ほど押し続ける</b>か、<b>画面の右上の隅を 3 秒ほど押し続ける</b>。Chrome・Edge では、全画面中に子どもが押す Esc や F5 は無視します。</p>
+    <details>
+      <summary>ことばと音の設定(おとな用)</summary>
+      <div class="row">
+        <label><input type="checkbox" id="optVoice" checked> 声で読む</label>
+        <label><input type="checkbox" id="optFun" checked> 声の前にピロリン</label>
+      </div>
+      <div class="row">
+        <label>音量 <input type="range" id="optVol" min="0" max="1" step="0.05" value="0.6"></label>
+        <label>声の高さ <input type="range" id="optPitch" min="0.5" max="2" step="0.1" value="1.5"></label>
+      </div>
+      <label for="optVoiceName">声の種類(この PC に入っている日本語の声)</label>
+      <select id="optVoiceName" class="btn"></select>
+      <label for="optWords">キーとことば(1 行に「キー=ことば」。a〜z、0〜9、space、enter)</label>
+      <textarea id="optWords" spellcheck="false"></textarea>
+      <div class="row">
+        <button class="btn" id="test" type="button">声をためす</button>
+        <button class="btn" id="reset" type="button">ことばをはじめの内容にもどす</button>
+      </div>
+    </details>
+  </div>
+</div>
+
+<script>
+{
+const DEFAULT_WORDS = `a=アンパンマーン！
+b=バナナだよー！
+c=ちょうちょ、ひらひらー
+d=ドーナツ！
+e=えほん！
+f=ふうせん、ふわふわー
+g=ゴリラ、ウホウホ！
+h=ひこうき、ブーン！
+i=いぬ、ワンワン！
+j=じどうしゃ、ブーブー！
+k=きりんさーん！
+l=ライオン、ガオー！
+m=ママー！
+n=ねこ、ニャーン！
+o=おにぎり！
+p=ピカチュウ！
+q=クイズ！
+r=りんご！
+s=さかな、スイスイー
+t=トマト！
+u=うさぎ、ぴょーん！
+v=バイオリン！
+w=ワンワン！
+x=クリスマス！
+y=ヨーグルト！
+z=ぞうさん、パオーン！
+0=ぜろ！
+1=いち！
+2=にー！
+3=さん！
+4=よん！
+5=ごー！
+6=ろく！
+7=なな！
+8=はち！
+9=きゅう！
+space=ぽよよーん！
+enter=やったー！`;
+
+const COLORS = ['#ff5a5f','#ffb400','#2ec27e','#3b82f6','#a855f7','#ff7ab6','#00b8d9','#ff8a00'];
+const BGS = ['#fff1c9','#d9f7e6','#dbeafe','#fde2ef','#ede4ff','#ffe2cc','#d3f5fb'];
+const SHAPES = ['circle','square','star','heart'];
+const NOTES = [261.63,293.66,329.63,392.00,440.00,523.25,587.33,659.25,783.99,880.00]; // ペンタトニック
+
+const $ = id => document.getElementById(id);
+const stage = $('stage'), menu = $('menu'), exitZone = $('exitZone');
+const rnd = (a,b) => a + Math.random()*(b-a);
+const pick = a => a[Math.floor(Math.random()*a.length)];
+const store = {
+  get(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  set(k,v){ try{ localStorage.setItem(k,v); }catch(e){} },
+  del(k){ try{ localStorage.removeItem(k); }catch(e){} }
+};
+
+// ---- 設定(声の設定はどうぶつのなきごえと共有) ----
+$('optWords').value = store.get('kk.words3') || DEFAULT_WORDS;
+if (store.get('kk.voice') === '0') $('optVoice').checked = false;
+if (store.get('kk.vol')) $('optVol').value = store.get('kk.vol');
+if (store.get('kk.pitch2')) $('optPitch').value = store.get('kk.pitch2');
+if (store.get('kk.fun') === '0') $('optFun').checked = false;
+let words = {};
+function parseWords(){
+  words = {};
+  for (const line of $('optWords').value.split('\n')) {
+    const m = line.match(/[=＝]/);                    // 日本語入力のまま書いた ＝ や全角英数字のキーも読む
+    if (m && m.index > 0) words[line.slice(0, m.index).normalize('NFKC').trim().toLowerCase()] = line.slice(m.index+1).trim();
+  }
+}
+function saveOpts(){                               // 声の種類は、人が選んだときだけ保存する(下の change)
+  if ($('optWords').value === DEFAULT_WORDS) store.del('kk.words3'); else store.set('kk.words3', $('optWords').value);
+  store.set('kk.voice', $('optVoice').checked ? '1' : '0');
+  store.set('kk.vol', $('optVol').value);
+  store.set('kk.pitch2', $('optPitch').value);
+  store.set('kk.fun', $('optFun').checked ? '1' : '0');
+  parseWords();
+  if (master) master.gain.value = +$('optVol').value * 0.5;
+}
+['optWords','optVoice','optVol','optPitch','optFun'].forEach(id => $(id).addEventListener('input', saveOpts));
+$('reset').addEventListener('click', () => { $('optWords').value = DEFAULT_WORDS; saveOpts(); });
+parseWords();
+
+// ---- 音(同時に鳴る数に上限。止まっている間は予約しない) ----
+let ctx = null, master = null, jingleNodes = [];
+const active = new Set(), MAX_VOICES = 8;
+function initAudio(){                              // 入力のたびに呼んで、止まっていたら再開する
+  try {
+    if (!ctx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      const comp = ctx.createDynamicsCompressor();
+      master = ctx.createGain();
+      master.connect(comp); comp.connect(ctx.destination);
+    }
+    master.gain.value = +$('optVol').value * 0.5;
+    if (ctx.state !== 'running') ctx.resume().catch(()=>{});
+  } catch(e) { ctx = null; master = null; }         // 音が使えなくても遊べるようにする
+}
+function osc(type, f0, f1, delay, dur, peak){
+  if (!ctx || ctx.state !== 'running' || active.size >= MAX_VOICES) return null;
+  try {
+    const t = ctx.currentTime + delay, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(f0, t);
+    if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t+dur*0.7);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(peak, t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t+dur);
+    o.connect(g); g.connect(master);
+    active.add(o); o.onended = () => active.delete(o);
+    o.start(t); o.stop(t+dur+0.02);
+    return o;
+  } catch(e) { return null; }
+}
+function stopNodes(list){ for (const o of list) { try { o.stop(); } catch(e){} active.delete(o); } }
+function silence(){ stopNodes([...active]); jingleNodes = []; }   // 終わるときは鳴っている音をすぐ止める
+function jingle(){                                 // 前のピロリンを止めてから鳴らす
+  stopNodes(jingleNodes);
+  jingleNodes = [523.25, 659.25, 783.99, 1046.5].map((f, i) => osc('square', f, f, i*0.07, 0.12, 0.12)).filter(Boolean);
+}
+const tone = (freq, type='triangle') => osc(type, freq, freq*1.02, 0, 0.35, 0.4);
+const boing = () => osc('sine', 180, 620, 0, 0.4, 0.5);
+
+// ---- 声(押すたびに今の声を止めて新しいことばを読む) ----
+const synth = window.speechSynthesis;
+let jaVoice = null, speakTimer = 0;
+function rankVoice(v){            // 抑揚のある声を先に(Edge の Natural 音声など)
+  return (/Natural|Online|Neural/i.test(v.name) ? 0 : 10) + (/Nanami|Aoi|Mayu|Shiori/i.test(v.name) ? 0 : /Google/i.test(v.name) ? 2 : /Haruka|Ayumi/i.test(v.name) ? 4 : 6);
+}
+function pickVoice(){
+  const sel = $('optVoiceName');
+  if (!synth) { sel.innerHTML = '<option value="">(このブラウザは読み上げに対応していません)</option>'; return; }
+  const vs = synth.getVoices().filter(v => /^ja/i.test(v.lang)).sort((a,b) => rankVoice(a) - rankVoice(b));
+  const want = store.get('kk.voicename') || '';
+  sel.innerHTML = '';
+  if (!vs.length) { const o = document.createElement('option'); o.textContent = '(日本語の声が見つかりません)'; o.value = ''; sel.appendChild(o); }
+  for (const v of vs) { const o = document.createElement('option'); o.value = v.name; o.textContent = v.name; sel.appendChild(o); }
+  if (vs.some(v => v.name === want)) sel.value = want;
+  jaVoice = vs.find(v => v.name === sel.value) || vs[0] || null;
+}
+pickVoice();
+if (synth) synth.onvoiceschanged = pickVoice;
+$('optVoiceName').addEventListener('change', () => { if ($('optVoiceName').value) store.set('kk.voicename', $('optVoiceName').value); pickVoice(); });
+function wobble(base){                             // 声の高さを毎回少しゆらす(最大・最小の近くでもゆれる)
+  let lo = Math.max(0.1, base - 0.2), hi = Math.min(2, base + 0.25);
+  if (hi - lo < 0.3) { if (hi >= 2) lo = hi - 0.3; else hi = lo + 0.3; }
+  return rnd(lo, hi);
+}
+function say(text){
+  if (!text) return;
+  clearTimeout(speakTimer); if (synth) synth.cancel();
+  const fun = $('optFun').checked;
+  if (fun) jingle();                               // ピロリンは「声で読む」が OFF でも鳴らす
+  if (!synth || !$('optVoice').checked) return;
+  if (!/[！!？?ー〜]$/.test(text)) text += '！';
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'ja-JP'; try { if (jaVoice) u.voice = jaVoice; } catch(e){}   // 声の指定に失敗しても既定の声で読む
+  u.pitch = wobble(+$('optPitch').value);          // 高さと速さは毎回少しゆらす
+  u.rate = rnd(1.0, 1.15);
+  u.volume = Math.min(1, +$('optVol').value * 1.5);
+  // cancel の直後に speak すると新しい声が無視されることがあるので、少し間を置く
+  speakTimer = setTimeout(() => synth.speak(u), fun ? 260 : 40);
+}
+$('test').addEventListener('click', () => { initAudio(); say('アンパンマン'); });
+
+// ---- 見た目 ----
+let bgi = 0;
+let live = [];                                    // 表示中の図形の外枠 {x0,y0,x1,y1}
+function overlap(a, b){
+  const w = Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0), h = Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0);
+  return w > 0 && h > 0 ? w*h : 0;
+}
+// 図形を 1 つ出す。重ならない場所がなければ出さずに false を返す
+// ことばの幅は見積もらず、実際に置いて測る(拡大の動きで最大約 1.16 倍になる分も見込む)
+const GROW = 1.16, MAX_CHARS = 40;
+function spawn(label, word, x, y, scale = 1){
+  while (stage.childElementCount > 24) stage.firstElementChild.remove();
+  const W = innerWidth, H = innerHeight;
+  const size = Math.round(Math.min(W,H) * rnd(.2,.3) * scale);
+  const el = document.createElement('div');
+  el.className = 'pop';
+  el.style.visibility = 'hidden'; el.style.left = '0px'; el.style.top = '0px';
+  el.style.setProperty('--r', rnd(-40,40) + 'deg');
+  const sh = document.createElement('div');
+  const kind = pick(SHAPES), col = pick(COLORS);
+  sh.className = 'shape ' + kind;
+  sh.style.setProperty('--s', size + 'px');
+  sh.style.setProperty('--c', col);
+  if (kind === 'heart') {
+    sh.innerHTML = '<svg viewBox="0 0 100 92" aria-hidden="true"><path d="M50 90C20 70 0 52 0 30A26 26 0 0 1 50 16A26 26 0 0 1 100 30C100 52 80 70 50 90Z" fill="' + col + '"/></svg>';
+  }
+  const t = document.createElement('span'); t.textContent = label;
+  sh.appendChild(t);
+  el.appendChild(sh);
+  let w = null;
+  if (word) {
+    const chars = [...word];
+    w = document.createElement('div');
+    w.className = 'word';
+    w.textContent = chars.length > MAX_CHARS ? chars.slice(0, MAX_CHARS).join('') + '…' : word;   // 極端に長いことばは途中で切る
+    el.appendChild(w);
+  }
+  stage.appendChild(el);
+  const avail = (W - 24) / GROW;                   // 拡大しても画面に収まる幅
+  if (w) {
+    let fs = Math.min(88, W*0.07);
+    w.style.fontSize = fs + 'px';
+    const nat = Math.max(w.offsetWidth, w.scrollWidth);   // 変形の影響を受けない実寸(はみ出し分も含める)
+    if (nat > avail) fs = fs * avail / nat;
+    if (fs < 16) {                                 // それでも入らないほど長いことばは 16px で折り返す
+      fs = 16;
+      w.style.whiteSpace = 'normal'; w.style.wordBreak = 'break-all'; w.style.width = avail + 'px';
+    }
+    w.style.fontSize = fs + 'px';
+  }
+  const bw = Math.max(el.offsetWidth, size) * GROW + 16;
+  const bh = el.offsetHeight * GROW + size * 0.35;   // 上へ動く分も含める
+  const box = (cx, cy) => ({x0:cx-bw/2, x1:cx+bw/2, y0:cy-bh/2 - size*0.3, y1:cy+bh/2});
+  const minX = Math.min(W/2, bw/2 + 8), maxX = Math.max(W/2, W - bw/2 - 8);
+  const minY = Math.min(H/2, bh/2 + size*0.3 + 8), maxY = Math.max(H/2, H - bh/2 - 8);
+  const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+  let cx, cy;
+  if (x != null) { cx = clamp(x, minX, maxX); cy = clamp(y, minY, maxY); }   // 押した場所の近く。画面からはみ出さない
+  else {
+    let found = false;
+    for (let i = 0; i < 60 && !found; i++) {
+      cx = rnd(minX, maxX); cy = rnd(minY, maxY);
+      found = live.every(o => overlap(box(cx, cy), o) === 0);
+    }
+    if (!found) { el.remove(); return false; }
+  }
+  live.push(box(cx, cy));
+  el.style.left = cx + 'px'; el.style.top = cy + 'px';
+  el.style.visibility = '';
+  setTimeout(() => el.remove(), 1900);
+  return true;
+}
+function splash(){
+  const s = document.createElement('div');
+  s.className = 'splash';
+  s.style.left = rnd(20,80) + '%'; s.style.top = rnd(20,80) + '%';
+  s.style.setProperty('--c', pick(COLORS));
+  stage.appendChild(s); setTimeout(() => s.remove(), 1050);
+}
+function fadeOld(){                              // 新しく押したら古い図形はすぐ消す
+  for (const el of stage.querySelectorAll('.pop:not(.old)')) {
+    el.classList.add('old');
+    try { el.animate([{opacity: getComputedStyle(el).opacity}, {opacity: 0}], {duration: 250, fill: 'forwards'}); } catch(e) { el.style.visibility = 'hidden'; }
+    setTimeout(() => el.remove(), 260);
+  }
+  live = [];
+}
+function nextBg(){ bgi = (bgi+1) % BGS.length; stage.style.backgroundColor = BGS[bgi]; }
+
+// ---- 入力(キー・マウス・タッチ。60ms 以内の同時入力は 1 回にまとめる) ----
+function keyName(code){                          // e.code を使うので日本語入力が ON でも動く
+  let m;
+  if ((m = code.match(/^Key([A-Z])$/))) return m[1].toLowerCase();
+  if ((m = code.match(/^(?:Digit|Numpad)(\d)$/))) return m[1];
+  if (code === 'Space') return 'space';
+  if (code === 'Enter' || code === 'NumpadEnter') return 'enter';
+  return null;
+}
+let playing = false, batch = [], batchTimer = 0, escStart = 0;
+function queue(item){
+  initAudio();
+  batch.push(item);
+  if (!batchTimer) batchTimer = setTimeout(flush, 60);
+}
+function flush(){
+  batchTimer = 0;
+  const items = batch; batch = [];
+  if (!playing || !items.length) return;
+  nextBg(); fadeOld();
+  const keys = items.filter(it => !it.pointer);
+  if (!keys.length) {                            // マウス・タッチだけ: 最初に押した場所に 1 つ
+    spawn('', '', items[0].x, items[0].y);
+    tone(pick(NOTES), 'sine');
+    return;
+  }
+  if (keys.length >= 3) splash();                // 手のひらでバン!は大きな輪
+  let spoken = null;
+  keys.slice(0, 4).forEach((it, i) => {
+    const k = it.key, w = k && words[k];
+    const label = k && k.length === 1 ? k.toUpperCase() : '';
+    const showWord = !spoken && w ? w : '';
+    if (!spawn(label, showWord, null, null, keys.length > 1 ? 0.75 : 1)) return;   // 置けなければ出さない
+    if (showWord) spoken = w;
+    if (k === 'space') boing();
+    else {
+      const idx = k ? (k.charCodeAt(k.length-1) % NOTES.length) : Math.floor(Math.random()*NOTES.length);
+      if (i < 3) tone(NOTES[idx], i ? 'sine' : 'triangle');
+    }
+  });
+  say(spoken);
+}
+addEventListener('keydown', e => {
+  if (!playing) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.code === 'Escape') {                    // 長押しで終了。押し直し(repeat でない)は数え直す
+    if (!e.repeat || !escStart) escStart = performance.now();
+    else if (performance.now() - escStart > 1800) stop();
+    return;
+  }
+  if (e.repeat) return;                         // 押しっぱなしは 1 回だけ
+  queue({key: keyName(e.code)});
+}, true);
+addEventListener('keyup', e => { if (e.code === 'Escape') escStart = 0; if (playing) e.preventDefault(); }, true);
+addEventListener('blur', () => { escStart = 0; });
+document.addEventListener('visibilitychange', () => { escStart = 0; });
+
+stage.addEventListener('pointerdown', e => {
+  if (!playing) return;
+  e.preventDefault();
+  queue({pointer: true, x: e.clientX, y: e.clientY});
+});
+addEventListener('contextmenu', e => { if (playing) e.preventDefault(); });
+addEventListener('wheel', e => { if (playing) e.preventDefault(); }, {passive:false});
+// マウスの「戻る」「進む」ボタンを効かなくする
+for (const type of ['mousedown','mouseup','auxclick','pointerup']) {
+  addEventListener(type, e => { if (playing && (e.button === 3 || e.button === 4)) { e.preventDefault(); e.stopPropagation(); } }, true);
+}
+addEventListener('beforeunload', e => { if (playing) { e.preventDefault(); e.returnValue = ''; } });
+
+// 大人用: 右上の隅を 3 秒押し続けると終わる(全画面にできない端末やキーボードのない端末でも終われる)
+// 指ごとに数え、すべての指が離れるか隅から外へ出たら取り消す
+let exitTimer = 0;
+const holding = new Set();
+function exitCancel(id){
+  if (!holding.delete(id)) return;
+  if (!holding.size) { clearTimeout(exitTimer); exitTimer = 0; exitZone.classList.remove('hold'); }
+}
+exitZone.addEventListener('pointerdown', e => {
+  e.preventDefault(); e.stopPropagation();
+  try { exitZone.releasePointerCapture(e.pointerId); } catch(_){}   // タッチでも指が外へ出たことが分かるように
+  holding.add(e.pointerId);
+  exitZone.classList.add('hold');
+  if (!exitTimer) exitTimer = setTimeout(() => { exitTimer = 0; holding.clear(); stop(); }, 3000);
+});
+for (const type of ['pointerup','pointercancel','pointerleave']) exitZone.addEventListener(type, e => exitCancel(e.pointerId));
+addEventListener('pointerup', e => exitCancel(e.pointerId), true);
+addEventListener('pointercancel', e => exitCancel(e.pointerId), true);
+addEventListener('pointermove', e => {
+  if (!holding.has(e.pointerId)) return;
+  const r = exitZone.getBoundingClientRect();
+  if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) exitCancel(e.pointerId);
+}, true);
+
+// ---- 開始・終了 ----
+let runId = 0;                                     // 「はじめる」を押すたびに番号を振り、古い回の続きは捨てる
+function warmVoice(){                              // iPhone・iPad の Safari 向け: 押した瞬間に音のない読み上げを 1 回して、声を使える状態にしておく
+  if (!synth) return;
+  try { const u = new SpeechSynthesisUtterance('　'); u.volume = 0; u.lang = 'ja-JP'; synth.speak(u); } catch(e){}
+}
+async function start(){
+  const my = ++runId;
+  saveOpts(); initAudio(); pickVoice(); warmVoice();
+  menu.hidden = true; playing = true; exitZone.classList.add('on'); nextBg();
+  try { await document.documentElement.requestFullscreen({navigationUI:'hide'}); } catch(e){}
+  try { if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); } catch(e){}
+  if (my !== runId) return;                       // 待っている間に押し直された古い回
+  if (!playing) { leaveScreen(); return; }        // 待っている間に終わっていたら何も出さない
+  spawn('', 'はじめるよ', innerWidth/2, innerHeight/2);
+}
+function leaveScreen(){
+  try { navigator.keyboard && navigator.keyboard.unlock && navigator.keyboard.unlock(); } catch(e){}
+  if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
+}
+function stop(){
+  playing = false; escStart = 0;
+  clearTimeout(batchTimer); batchTimer = 0; batch = [];      // 予約していた図形と声を取り消す
+  clearTimeout(speakTimer); clearTimeout(exitTimer); exitTimer = 0; holding.clear();
+  exitZone.classList.remove('on','hold');
+  leaveScreen();
+  if (synth) synth.cancel();
+  silence();
+  stage.innerHTML = ''; stage.style.backgroundColor = ''; live = [];
+  menu.hidden = false;
+}
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && playing) stop(); });
+$('go').addEventListener('click', start);
+if (location.protocol === 'file:') document.querySelector('.back').style.display = 'none';  // ダウンロードして開いたときは戻り先がない
+}
+</script>
+</body>
+</html>
