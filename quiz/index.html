@@ -39,19 +39,30 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "M PLUS Rounde
 .card.right{animation:yay .7s cubic-bezier(.2,1.5,.4,1) both;box-shadow:0 0 0 1.4vmin #ffd400,0 10px 0 rgba(0,0,0,.1)}
 .card.dim{opacity:.25;transform:scale(.85)}
 .card.nope{animation:nope .45s ease-in-out}
-.card.hint{animation:hint .6s ease-in-out 2}
+/* まちがえたら、正解するまで: まちがえたカードは白黒で小さく薄く、正解のカードは光る枠で脈打ち、下に「こっち!」 */
+.card.wrong{opacity:.35;filter:grayscale(1);transform:scale(.88)}
+.card.hint{animation:hint 1s ease-in-out infinite;box-shadow:0 0 0 1.4vmin #ffd400,0 0 5vmin 1.5vmin rgba(255,212,0,.75)}
+.card .label.here{background:#d62f35;color:#fff;animation:here .9s ease-in-out infinite}
 @keyframes enter{0%{transform:scale(.3);opacity:0}50%{opacity:1}100%{transform:none}}
 @keyframes yay{0%{transform:scale(1)}40%{transform:scale(1.08) rotate(-3deg)}70%{transform:scale(1.05) rotate(3deg)}100%{transform:scale(1.05)}}
 @keyframes nope{0%,100%{transform:none}25%{transform:translateX(-4%)}75%{transform:translateX(4%)}}
-@keyframes hint{0%,100%{transform:none}30%{transform:rotate(-5deg) scale(1.04)}70%{transform:rotate(5deg) scale(1.04)}}
+@keyframes hint{0%,100%{transform:none}50%{transform:scale(1.05)}}
+@keyframes here{0%,100%{transform:translate(-50%,50%)}50%{transform:translate(-50%,50%) scale(1.12)}}
 @keyframes pop{0%{opacity:0;scale:.4}100%{opacity:1;scale:1}}
 .stars{display:flex;gap:.6vmin;margin-top:1vmin}
 .stars[hidden]{display:none}
 .stars i{width:max(14px,3.2vmin);height:max(14px,3.2vmin);background:#ffd400;clip-path:polygon(50% 0,61% 35%,98% 35%,68% 57%,79% 91%,50% 70%,21% 91%,32% 57%,2% 35%,39% 35%);opacity:.25}
 .stars i.on{opacity:1;animation:pop .4s cubic-bezier(.2,1.6,.4,1) both}
+/* 10 問おわったら */
+#stage.done .ask,#stage.done .cards{display:none}
+#finish{grid-row:1 / 3;align-self:center;display:grid;justify-items:center;gap:1vmin;text-align:center;animation:pop .6s cubic-bezier(.2,1.6,.4,1) both}
+#finish[hidden]{display:none}
+#finish .score{font-weight:800;font-size:clamp(40px,28vmin,260px);line-height:1;color:#d62f35;-webkit-text-stroke:max(3px,.04em) #fff;paint-order:stroke;text-shadow:0 .05em 0 rgba(0,0,0,.12)}
+#finish .score small{font-size:.4em;color:#2b2340}
+#finish .congrats{font-weight:800;font-size:clamp(22px,10vmin,96px);line-height:1.1;color:#2b2340;background:#fff;padding:.15em .7em;border-radius:1em;box-shadow:0 6px 0 rgba(0,0,0,.1)}
 .burst{position:fixed;border-radius:50%;pointer-events:none;border:16px solid var(--c);animation:ring .9s ease-out forwards;z-index:2}
 @keyframes ring{from{width:0;height:0;opacity:.9;transform:translate(-50%,-50%)}to{width:120vmax;height:120vmax;opacity:0;transform:translate(-50%,-50%)}}
-@media (prefers-reduced-motion:reduce){.card.enter,.card.right,.card.nope,.card.hint,.ask.pop,.stars i.on{animation:none}.burst{display:none}}
+@media (prefers-reduced-motion:reduce){.card.enter,.card.right,.card.nope,.card.hint,.card .label.here,.ask.pop,.stars i.on,#finish{animation:none}.burst{display:none}}
 /* 大人用: 右上の隅を 3 秒押し続けると終わる */
 #exitZone{position:fixed;top:0;right:0;width:76px;height:76px;z-index:5;display:none;place-items:center;touch-action:none}
 #exitZone svg{width:44px;height:44px;opacity:.35}
@@ -89,6 +100,7 @@ select{max-width:100%}
 <div id="stage" hidden>
   <div class="ask" id="ask"></div>
   <div class="cards"><div class="card" id="cardL"></div><div class="card" id="cardR"></div></div>
+  <div id="finish" hidden><div class="score">100<small>てん</small></div><div class="congrats">おめでとう!</div></div>
   <div class="stars" id="stars" hidden aria-hidden="true"></div>
 </div>
 <div id="exitZone" aria-hidden="true"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="#fff" stroke="#2b2340" stroke-width="2"/><circle class="ring" cx="22" cy="22" r="18" fill="none" stroke="#7c5cff" stroke-width="4" transform="rotate(-90 22 22)"/><path d="M16 16 L28 28 M28 16 L16 28" stroke="#2b2340" stroke-width="3" stroke-linecap="round"/></svg></div>
@@ -102,7 +114,7 @@ select{max-width:100%}
       <div class="r"><span class="nw">みぎの</span> <span class="nw">どうぶつ</span><small>キーボードの右半分・画面の右半分</small></div>
     </div>
     <button id="go" type="button">はじめる</button>
-    <p class="note">「にゃんにゃん は どっち?」と聞きます。左の動物ならキーボードの左半分のどこか、右の動物なら右半分のどこかを押します。左右を同時に押したときと、スペースキーは、問題をもう一度読みます。おわるとき:<b>Esc キーを 2 秒ほど押し続ける</b>か、<b>画面の右上の隅を 3 秒ほど押し続ける</b>。Chrome・Edge では、全画面中に子どもが押す Esc や F5 は無視します。</p>
+    <p class="note">「にゃんにゃん は どっち?」と聞きます。10 問で「100 てん!おめでとう!」になります。左の動物ならキーボードの左半分のどこか、右の動物なら右半分のどこかを押します。左右を同時に押したときと、スペースキーは、問題をもう一度読みます。おわるとき:<b>Esc キーを 2 秒ほど押し続ける</b>か、<b>画面の右上の隅を 3 秒ほど押し続ける</b>。Chrome・Edge では、全画面中に子どもが押す Esc や F5 は無視します。</p>
     <details>
       <summary>声と音の設定(おとな用)</summary>
       <div class="row">
@@ -334,7 +346,8 @@ function nextSide(){                               // 4 問ごとに左右を 2 
   if (!sideDeck.length) sideDeck = [['L','R','R','L'], ['R','L','L','R'], ['L','R','L','R'], ['R','L','R','L']][Math.floor(Math.random()*4)].slice();
   return sideDeck.pop();
 }
-let q = null, accepting = false, acceptAt = 0, idleTimer = 0, idleCount = 0, stars = 0, nextTimer = 0;
+let q = null, accepting = false, acceptAt = 0, idleTimer = 0, idleCount = 0, stars = 0, nextTimer = 0, finished = false, lastCheer = 0;
+const QUESTIONS = 10;                              // 10 問でおしまい(まちがえても正解を押して進むので、いつも 100 てん)
 const askText = a => a.qcry + '、は、どっち？';
 function renderStars(){
   starsEl.innerHTML = Array.from({length:10}, (_, i) => `<i class="${i < stars ? 'on' : ''}"></i>`).join('');
@@ -366,6 +379,19 @@ function armIdle(){                                // しばらく押されな�
   clearTimeout(idleTimer);
   idleTimer = setTimeout(() => { if (!playing || !accepting || idleCount >= 3) return; idleCount++; lastRepeat = performance.now(); say(askText(q.target), false); armIdle(); }, 7000);
 }
+function finish(){                                 // 10 問おわり: 100 てん!おめでとう!
+  if (!playing) return;
+  finished = true; accepting = false; q = null; clearTimeout(idleTimer);
+  stage.classList.add('done'); $('finish').hidden = false;
+  fanfare(); setTimeout(() => { if (playing) fanfare(); }, 700);
+  fireworks(6);
+  lastCheer = performance.now();
+  say('ひゃくてん！おめでとう！', false);
+}
+function fireworks(n){
+  const colors = ['#ffd400','#ff5a5f','#2ec27e','#3b82f6','#a855f7','#ff7ab6'];
+  for (let i = 0; i < n; i++) setTimeout(() => { if (playing) burst(rnd(.15,.85)*innerWidth, rnd(.15,.85)*innerHeight, colors[i % colors.length]); }, i * 280);
+}
 function burst(x, y, color){
   const s = document.createElement('div'); s.className = 'burst';
   s.style.left = x + 'px'; s.style.top = y + 'px'; s.style.setProperty('--c', color);
@@ -378,21 +404,23 @@ function answer(side){
   if (side === q.side) {                           // あたり
     accepting = false; clearTimeout(idleTimer);
     tEl.className = 'card right'; oEl.className = 'card dim';
+    for (const old of tEl.querySelectorAll('.label')) old.remove();
     const lab = document.createElement('div'); lab.className = 'label'; lab.textContent = q.target.name;
     tEl.appendChild(lab);
     const r = tEl.getBoundingClientRect();
     burst(r.left + r.width/2, r.top + r.height/2, '#ffd400');
-    stars = Math.min(10, stars + 1); renderStars();
+    stars = Math.min(QUESTIONS, stars + 1); renderStars();
     fanfare();
     say('あたり！' + q.target.name + '、' + q.target.qcry + '！', false);
-    nextTimer = setTimeout(() => {
-      if (stars >= 10) { stars = 0; renderStars(); }
-      newQuestion();
-    }, 2600);
-  } else {                                         // まちがい: 叱らずに、正解の側をゆらして教える
+    nextTimer = setTimeout(() => { if (stars >= QUESTIONS) finish(); else newQuestion(); }, 2600);
+  } else {                                         // まちがい: 叱らずに、正解のカードをはっきり示す(正解するまで続く)
     q.missed = true;
-    oEl.className = 'card'; void oEl.offsetWidth; oEl.className = 'card nope';
-    tEl.className = 'card'; void tEl.offsetWidth; tEl.className = 'card hint';
+    oEl.className = 'card wrong'; void oEl.offsetWidth; oEl.className = 'card wrong nope';
+    tEl.className = 'card hint';
+    if (!tEl.querySelector('.label.here')) {
+      const here = document.createElement('div'); here.className = 'label here'; here.textContent = 'こっち!';
+      tEl.appendChild(here);
+    }
     acceptAt = performance.now() + 500;
     lastRepeat = performance.now();                // 「こっちだよ」を読み直しで切らない
     say('こっちだよ！' + q.target.qcry + '！', false);
@@ -412,7 +440,13 @@ function queue(side){
 function flush(){
   batchTimer = 0;
   const sides = batch; batch = new Set();
-  if (!playing || !q) return;
+  if (!playing) return;
+  if (finished) {                                  // おめでとうの画面: 叩くと花火。「おめでとう」はときどき
+    fireworks(2); osc('triangle', 1046.5, 1318.5, 0, 0.3, 0.15);
+    if (performance.now() - lastCheer > 4000) { lastCheer = performance.now(); say('おめでとう！', false); }
+    return;
+  }
+  if (!q) return;
   const lr = [...sides].filter(s => s === 'L' || s === 'R');
   if (sides.has('again') || lr.length !== 1 && lr.length > 0) {   // スペース、または左右を同時に押したら、問題をもう一度読む
     if (accepting && performance.now() - lastRepeat > 1500) { lastRepeat = performance.now(); say(askText(q.target), false); armIdle(); }
@@ -482,7 +516,8 @@ async function start(){
   const my = ++runId;
   saveOpts(); initAudio(); pickVoice(); warmVoice();
   menu.hidden = true; stage.hidden = false; starsEl.hidden = false; playing = true; exitZone.classList.add('on');
-  stars = 0; renderStars(); q = null;
+  stars = 0; renderStars(); q = null; finished = false;
+  stage.classList.remove('done'); $('finish').hidden = true;
   try { await document.documentElement.requestFullscreen({navigationUI:'hide'}); } catch(e){}
   try { if (navigator.keyboard && navigator.keyboard.lock) await navigator.keyboard.lock(); } catch(e){}
   if (my !== runId) return;                       // 待っている間に押し直された古い回
@@ -494,7 +529,7 @@ function leaveScreen(){
   if (document.fullscreenElement) document.exitFullscreen().catch(()=>{});
 }
 function stop(){
-  playing = false; escStart = 0; accepting = false; q = null;
+  playing = false; escStart = 0; accepting = false; q = null; finished = false;
   clearTimeout(batchTimer); batchTimer = 0; batch = new Set();   // 予約していた答えと声を取り消す
   clearTimeout(speakTimer); clearTimeout(exitTimer); clearTimeout(idleTimer); clearTimeout(nextTimer);
   exitTimer = 0; holding.clear();

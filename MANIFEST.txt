@@ -1,11 +1,15 @@
-# subaru.sapp.jp(リポジトリ subaru のルートに展開)— なきごえクイズのレビューの指摘を直した版
+# subaru.sapp.jp(リポジトリ subaru のルートに展開)— README.md と LICENSE を足した版
+# README.md                サイトとアプリの説明(新規)  投入可
+# LICENSE                  MIT ライセンス(新規、Copyright (c) 2026 Kouta Sekine)  投入可
 # index.html               入口のページ(前回から変更なし)  投入可
-# kids-keyboard/index.html ぽちぽちキーボード(押し直しの競合、iPhone 向けの声の準備)  投入可
-# animals/index.html       どうぶつのなきごえ(押し直しの競合、iPhone 向けの声の準備)  投入可
-# quiz/index.html          なきごえクイズ(読み直しの間隔、狭い画面のふきだし、押し直しの競合、左右の並べ方、キーの割り当て、設定の見出し、iPhone 向けの声の準備)  投入可
+# kids-keyboard/index.html ぽちぽちキーボード(前回から変更なし)  投入可
+# animals/index.html       どうぶつのなきごえ(前回から変更なし)  投入可
+# quiz/index.html          なきごえクイズ(前回から変更なし)  投入可
 # CNAME                    GitHub Pages の独自ドメイン subaru.sapp.jp(変更なし)  投入可
+b6d1152671d089800f5823411f82b42b  README.md
+5ec64f26876e09835b1e5e225c805086  LICENSE
 14299a1f46a09d5d594b006f955b0cab  index.html
 e030051a49443a7aa9ce61471fcd0b13  kids-keyboard/index.html
 9ea5cfd8ed5aaaf12063f66090c0cce2  animals/index.html
-a98f5a3a0cde370c44ad7817549f9f61  quiz/index.html
+3598169132b475e7c7f612feee1a707c  quiz/index.html
 aea6b952f0e0a49fd5eda7592e0dada5  CNAME
